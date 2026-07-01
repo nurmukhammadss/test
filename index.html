@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NASA Mars Rover Gallery</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #121212;
+            color: #ffffff;
+        }
+        h1 { color: #ff6b6b; }
+        #gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .photo-card {
+            background: #1e1e1e;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        .photo-card img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+        }
+        .photo-info {
+            padding: 10px;
+            font-size: 14px;
+        }
+        .error { color: #ff4757; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <h1>Mars Curiosity Rover Photos (Sol 1000)</h1>
+    <div id="status">Loading photos from Mars...</div>
+    <div id="gallery"></div>
+
+    <script>
+        // Clean HTTPS URL and Parameters
+        const BASE_URL = 'https://api.nasa.gov/mars-photos/api/v1/rovers/curiosity/photos';
+        const SOL = 1000;
+        const API_KEY = '4WY3Va1H2MQhP8BpT8taeKomQ71egUabG12p1up9';
+        
+        const cleanUrl = `${BASE_URL}?sol=${SOL}&api_key=${API_KEY}`;
+
+        // Frontend Fetch Function
+        async function fetchMarsPhotos() {
+            const statusDiv = document.getElementById('status');
+            const galleryDiv = document.getElementById('gallery');
+
+            try {
+                const response = await fetch(cleanUrl);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP Error! Status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                statusDiv.style.display = 'none'; // Hide loading message
+
+                if (data.photos.length === 0) {
+                    statusDiv.innerText = "No photos found for this day.";
+                    statusDiv.style.display = 'block';
+                    return;
+                }
+
+                // Loop through photos and render them into the HTML gallery
+                data.photos.slice(0, 12).forEach(photo => { // Limiting to first 12 photos for clean display
+                    const card = document.createElement('div');
+                    card.className = 'photo-card';
+                    card.innerHTML = `
+                        <img src="${photo.img_src}" alt="Mars Photo" loading="lazy">
+                        <div class="photo-info">
+                            <strong>Camera:</strong> ${photo.camera.name}<br>
+                            <strong>Earth Date:</strong> ${photo.earth_date}
+                        </div>
+                    `;
+                    galleryDiv.appendChild(card);
+                });
+
+            } catch (error) {
+                console.error("Fetch error:", error);
+                statusDiv.className = 'error';
+                statusDiv.innerText = `Failed to load Mars photos: ${error.message}`;
+            }
+        }
+
+        // Run the function when the page loads
+        window.addEventListener('DOMContentLoaded', fetchMarsPhotos);
+    </script>
+</body>
+</html>
